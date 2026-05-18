@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hawaiian Fruits — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream: #f8f6f1;
+      --black: #1a1a1a;
+      --gray: #999999;
+      --beige: #d4cfc6;
+      --beige-light: #e0ddd7;
+      --white: #ffffff;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--cream);
+      color: var(--black);
+      min-height: 100vh;
+    }
+
+    /* ── LOGIN ── */
+    #login-screen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    .login-box {
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .login-brand {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .login-brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+    }
+
+    .login-brand p {
+      font-size: 0.7rem;
+      color: var(--gray);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-top: 0.25rem;
+    }
+
+    .field {
+      margin-bottom: 1.25rem;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gray);
+      margin-bottom: 0.4rem;
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--beige);
+      padding: 0.5rem 0;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--black);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      border-bottom-color: var(--black);
+    }
+
+    .field textarea {
+      resize: none;
+      line-height: 1.5;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--black);
+      color: var(--white);
+      border: none;
+      padding: 0.875rem 1.5rem;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .error-msg {
+      color: #c0392b;
+      font-size: 0.8rem;
+      margin-top: 0.75rem;
+      min-height: 1.1rem;
+    }
+
+    /* ── HEADER ── */
+    #app-header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 80px;
+      background: var(--cream);
+      border-bottom: 1px solid var(--beige-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      z-index: 100;
+    }
+
+    .header-brand {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .header-user {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .header-email {
+      font-size: 0.8rem;
+      color: var(--gray);
+    }
+
+    .btn-logout {
+      background: none;
+      border: 1px solid var(--beige);
+      padding: 0.4rem 0.875rem;
+      font-family: inherit;
+      font-size: 0.75rem;
+      color: var(--black);
+      cursor: pointer;
+      letter-spacing: 0.05em;
+    }
+
+    .btn-logout:hover { border-color: var(--black); }
+
+    /* ── DASHBOARD ── */
+    #dashboard-screen {
+      padding-top: 80px;
+    }
+
+    .dashboard-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2.5rem 2rem;
+    }
+
+    /* ── AGENT SELECTOR ── */
+    .section-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gray);
+      margin-bottom: 0.875rem;
+    }
+
+    .agent-tabs {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.5rem;
+    }
+
+    .agent-tab {
+      background: var(--cream);
+      border: 1px solid var(--beige);
+      padding: 0.6rem 1.25rem;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--black);
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .agent-tab.active {
+      background: var(--black);
+      color: var(--white);
+      border-color: var(--black);
+    }
+
+    .credits-label {
+      font-size: 0.75rem;
+      color: var(--gray);
+      margin-bottom: 1.75rem;
+    }
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone {
+      border: 2px dashed var(--beige);
+      padding: 2rem;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.2s;
+      margin-bottom: 1.5rem;
+      position: relative;
+    }
+
+    .upload-zone:hover { border-color: var(--black); }
+
+    .upload-zone.has-file { border-style: solid; border-color: var(--beige); }
+
+    .upload-placeholder p {
+      font-size: 0.9rem;
+      color: var(--gray);
+      line-height: 1.6;
+    }
+
+    .upload-preview {
+      display: none;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .upload-preview.visible { display: flex; }
+
+    .upload-preview img {
+      width: 120px;
+      height: 120px;
+      object-fit: cover;
+    }
+
+    .upload-preview-info {
+      flex: 1;
+      text-align: left;
+    }
+
+    .upload-preview-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .btn-remove {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: var(--gray);
+      padding: 0.25rem;
+      line-height: 1;
+    }
+
+    .btn-remove:hover { color: var(--black); }
+
+    /* ── GENERATE BUTTON ── */
+    #generate-btn {
+      margin-bottom: 3rem;
+    }
+
+    /* ── HISTORY ── */
+    .history-section {
+      border-top: 1px solid var(--beige-light);
+      padding-top: 2.5rem;
+    }
+
+    .generations-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+      margin-top: 1.25rem;
+    }
+
+    @media (min-width: 600px) {
+      .generations-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (min-width: 860px) {
+      .generations-grid { grid-template-columns: 1fr 1fr 1fr; }
+    }
+
+    .gen-card {
+      background: var(--white);
+      border: 1px solid var(--beige-light);
+      padding: 1rem;
+    }
+
+    .gen-card-header {
+      display: flex;
+      gap: 0.875rem;
+      align-items: flex-start;
+      margin-bottom: 0.875rem;
+    }
+
+    .gen-thumb {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .gen-meta { flex: 1; }
+
+    .gen-agent-name {
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .gen-date {
+      font-size: 0.7rem;
+      color: var(--gray);
+      margin-bottom: 0.5rem;
+    }
+
+    .gen-badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.2rem 0.5rem;
+    }
+
+    .badge-pending {
+      background: var(--beige-light);
+      color: var(--gray);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    .badge-done { background: var(--black); color: var(--white); }
+
+    .badge-error { background: #fde8e8; color: #c0392b; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .gen-outputs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    .gen-output-item { position: relative; }
+
+    .gen-output-item img,
+    .gen-output-item video {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .btn-download {
+      display: block;
+      margin-top: 0.3rem;
+      font-size: 0.65rem;
+      color: var(--gray);
+      text-decoration: none;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .btn-download:hover { color: var(--black); }
+
+    .empty-history {
+      font-size: 0.85rem;
+      color: var(--gray);
+      margin-top: 1.25rem;
+    }
+
+    /* ── LOADING OVERLAY ── */
+    #loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(248, 246, 241, 0.92);
+      z-index: 200;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+    }
+
+    #loading-overlay.visible { display: flex; }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 3px solid var(--beige-light);
+      border-top-color: var(--black);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .progress-bar-wrap {
+      width: 240px;
+      height: 3px;
+      background: var(--beige-light);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--black);
+      width: 0%;
+      transition: width 0.5s ease;
+    }
+
+    .loading-text {
+      font-size: 0.8rem;
+      color: var(--gray);
+      text-align: center;
+    }
+
+    /* ── HIDDEN UTILITY ── */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-brand">
+      <h1>Hawaiian Fruits</h1>
+      <p>Dashboard</p>
+    </div>
+    <div class="field">
+      <label for="email-input">Email</label>
+      <input type="email" id="email-input" autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="password-input">Contrasena</label>
+      <input type="password" id="password-input" autocomplete="current-password">
+    </div>
+    <button class="btn-primary" id="login-btn">Entrar</button>
+    <p class="error-msg" id="login-error"></p>
+  </div>
+</div>
+
+<!-- APP HEADER -->
+<header id="app-header" class="hidden">
+  <span class="header-brand">Hawaiian Fruits</span>
+  <div class="header-user">
+    <span class="header-email" id="header-email"></span>
+    <button class="btn-logout" id="logout-btn">Cerrar sesion</button>
+  </div>
+</header>
+
+<!-- DASHBOARD SCREEN -->
+<div id="dashboard-screen" class="hidden">
+  <div class="dashboard-inner">
+
+    <!-- AGENT SELECTOR -->
+    <div class="section-label">Agente</div>
+    <div class="agent-tabs">
+      <button class="agent-tab active" data-agent="product-shot">Product Shot</button>
+      <button class="agent-tab" data-agent="ads-resizer">Ads Resizer</button>
+      <button class="agent-tab" data-agent="ugc-video">UGC Video</button>
+    </div>
+    <p class="credits-label" id="credits-label">~30 creditos</p>
+
+    <!-- TEXT INPUT (conditional) -->
+    <div class="field" id="text-field">
+      <label id="text-label">Descripcion</label>
+      <textarea id="text-input" rows="3" placeholder="Ej: Fondo blanco, enfoque en la textura del producto"></textarea>
+    </div>
+
+    <!-- UPLOAD ZONE -->
+    <div class="upload-zone" id="upload-zone">
+      <div class="upload-placeholder" id="upload-placeholder">
+        <p>Arrastra una foto aqui</p>
+        <p>o haz clic para seleccionar</p>
+      </div>
+      <div class="upload-preview" id="upload-preview">
+        <img id="preview-img" src="" alt="Preview">
+        <div class="upload-preview-info">
+          <div class="upload-preview-name" id="preview-name"></div>
+        </div>
+        <button class="btn-remove" id="remove-file">x</button>
+      </div>
+      <input type="file" id="file-input" accept="image/*" style="display:none">
+    </div>
+
+    <!-- GENERATE -->
+    <button class="btn-primary" id="generate-btn" disabled>Generar</button>
+
+    <!-- HISTORY -->
+    <div class="history-section">
+      <div class="section-label">Generaciones</div>
+      <div class="generations-grid" id="generations-grid">
+        <p class="empty-history" id="empty-history">Aun no tienes generaciones.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progress-bar"></div>
+  </div>
+  <p class="loading-text">Generando... esto puede tomar entre 1 y 3 minutos</p>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://mmrjxmkwewiadfmzaoaj.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1tcmp4bWt3ZXdpYWRmbXphb2FqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4ODk0NDgsImV4cCI6MjA5NDQ2NTQ0OH0.9Z1p02zhk3XAWdG3JYvWINS8A3kJ9wkIynw9743p5Jw';
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const AGENTS = {
+  'product-shot': {
+    id: 'f6aff53f-f109-4570-a521-42b2beccd596',
+    name: 'Quick Product Shot',
+    credits: '~30 creditos',
+    hasText: true,
+    textLabel: 'Descripcion',
+    textPlaceholder: 'Ej: Fondo blanco, enfoque en la textura del producto',
+  },
+  'ads-resizer': {
+    id: 'd2139dfb-9b3f-4808-8cac-de9ff1a93046',
+    name: 'Ads Resizer',
+    credits: '~60 creditos',
+    hasText: false,
+  },
+  'ugc-video': {
+    id: 'b08f2719-febf-4d11-9229-b0cd3c8213c5',
+    name: 'Quick UGC Product Video',
+    credits: '~148 creditos',
+    hasText: true,
+    textLabel: 'Brief de campana',
+    textPlaceholder: 'Ej: Video para Instagram dirigido a jovenes 18-30, tono divertido',
+  },
+};
+
+let currentAgent = 'product-shot';
+let selectedFile = null;
+let pollInterval = null;
+
+// ── Elements ──
+const loginScreen = document.getElementById('login-screen');
+const appHeader = document.getElementById('app-header');
+const dashboardScreen = document.getElementById('dashboard-screen');
+const loadingOverlay = document.getElementById('loading-overlay');
+const progressBar = document.getElementById('progress-bar');
+
+// ── Auth ──
+async function checkSession() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) showDashboard(session.user);
+}
+
+document.getElementById('login-btn').addEventListener('click', async () => {
+  const email = document.getElementById('email-input').value.trim();
+  const password = document.getElementById('password-input').value;
+  const errEl = document.getElementById('login-error');
+  errEl.textContent = '';
+
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true;
+  btn.textContent = 'Entrando...';
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+
+  btn.disabled = false;
+  btn.textContent = 'Entrar';
+
+  if (error) {
+    errEl.textContent = 'Credenciales incorrectas. Intenta de nuevo.';
+    return;
+  }
+  showDashboard(data.user);
+});
+
+document.getElementById('password-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('login-btn').click();
+});
+
+document.getElementById('logout-btn').addEventListener('click', async () => {
+  await sb.auth.signOut();
+  location.reload();
+});
+
+function showDashboard(user) {
+  loginScreen.classList.add('hidden');
+  appHeader.classList.remove('hidden');
+  dashboardScreen.classList.remove('hidden');
+  document.getElementById('header-email').textContent = user.email;
+  loadGenerations();
+}
+
+// ── Agent tabs ──
+document.querySelectorAll('.agent-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.agent-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentAgent = tab.dataset.agent;
+    updateAgentUI();
+    updateGenerateBtn();
+  });
+});
+
+function updateAgentUI() {
+  const agent = AGENTS[currentAgent];
+  document.getElementById('credits-label').textContent = agent.credits;
+
+  const textField = document.getElementById('text-field');
+  const textInput = document.getElementById('text-input');
+  const textLabel = document.getElementById('text-label');
+
+  if (agent.hasText) {
+    textField.classList.remove('hidden');
+    textLabel.textContent = agent.textLabel;
+    textInput.placeholder = agent.textPlaceholder;
+  } else {
+    textField.classList.add('hidden');
+    textInput.value = '';
+  }
+}
+
+// ── File upload ──
+const uploadZone = document.getElementById('upload-zone');
+const fileInput = document.getElementById('file-input');
+
+uploadZone.addEventListener('click', (e) => {
+  if (e.target.closest('#remove-file')) return;
+  fileInput.click();
+});
+
+uploadZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadZone.style.borderColor = 'var(--black)';
+});
+
+uploadZone.addEventListener('dragleave', () => {
+  uploadZone.style.borderColor = '';
+});
+
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.style.borderColor = '';
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) setFile(file);
+});
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) setFile(fileInput.files[0]);
+});
+
+document.getElementById('remove-file').addEventListener('click', (e) => {
+  e.stopPropagation();
+  clearFile();
+});
+
+function setFile(file) {
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById('preview-img').src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  document.getElementById('preview-name').textContent = file.name;
+  document.getElementById('upload-placeholder').style.display = 'none';
+  document.getElementById('upload-preview').classList.add('visible');
+  uploadZone.classList.add('has-file');
+  updateGenerateBtn();
+}
+
+function clearFile() {
+  selectedFile = null;
+  fileInput.value = '';
+  document.getElementById('preview-img').src = '';
+  document.getElementById('preview-name').textContent = '';
+  document.getElementById('upload-placeholder').style.display = '';
+  document.getElementById('upload-preview').classList.remove('visible');
+  uploadZone.classList.remove('has-file');
+  updateGenerateBtn();
+}
+
+document.getElementById('text-input').addEventListener('input', updateGenerateBtn);
+
+function updateGenerateBtn() {
+  const agent = AGENTS[currentAgent];
+  const hasFile = !!selectedFile;
+  const hasText = !agent.hasText || document.getElementById('text-input').value.trim().length > 0;
+  document.getElementById('generate-btn').disabled = !(hasFile && hasText);
+}
+
+// ── Generate ──
+document.getElementById('generate-btn').addEventListener('click', async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return;
+
+  const agent = AGENTS[currentAgent];
+  const generationId = crypto.randomUUID();
+  const ext = selectedFile.name.split('.').pop() || 'jpg';
+  const storagePath = `${session.user.id}/${generationId}.${ext}`;
+
+  showLoading();
+
+  // Upload to Supabase Storage
+  const { error: uploadError } = await sb.storage
+    .from('uploads')
+    .upload(storagePath, selectedFile, { contentType: selectedFile.type });
+
+  if (uploadError) {
+    hideLoading();
+    alert('Error al subir la imagen. Intenta de nuevo.');
+    return;
+  }
+
+  const textInput = agent.hasText ? document.getElementById('text-input').value.trim() : null;
+
+  // Call start-generation edge function
+  const startRes = await fetch(`${SUPABASE_URL}/functions/v1/start-generation`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({
+      generation_id: generationId,
+      agent_id: agent.id,
+      agent_name: agent.name,
+      input_storage_path: `uploads/${storagePath}`,
+      text_input: textInput,
+    }),
+  });
+
+  if (!startRes.ok) {
+    hideLoading();
+    alert('Error al iniciar la generacion. Intenta de nuevo.');
+    return;
+  }
+
+  const { pletor_run_id } = await startRes.json();
+
+  // Prepend pending card to history
+  prependPendingCard(generationId, agent.name, selectedFile);
+
+  // Start polling
+  startPolling(session, pletor_run_id, generationId);
+});
+
+function showLoading() {
+  loadingOverlay.classList.add('visible');
+  progressBar.style.width = '0%';
+}
+
+function hideLoading() {
+  loadingOverlay.classList.remove('visible');
+}
+
+function startPolling(session, runId, generationId) {
+  if (pollInterval) clearInterval(pollInterval);
+
+  pollInterval = setInterval(async () => {
+    const { data: { session: currentSession } } = await sb.auth.getSession();
+    if (!currentSession) { clearInterval(pollInterval); hideLoading(); return; }
+
+    const res = await fetch(
+      `${SUPABASE_URL}/functions/v1/poll-generation?run_id=${runId}&generation_id=${generationId}`,
+      { headers: { 'Authorization': `Bearer ${currentSession.access_token}` } }
+    );
+
+    if (!res.ok) return;
+
+    const data = await res.json();
+
+    if (data.status === 'pending') {
+      const pct = Math.round((data.progress || 0) * 100);
+      progressBar.style.width = `${pct}%`;
+      return;
+    }
+
+    clearInterval(pollInterval);
+    hideLoading();
+
+    if (data.status === 'done') {
+      progressBar.style.width = '100%';
+      updateCardDone(generationId, data.output_urls, data.output_type);
+    } else {
+      updateCardError(generationId);
+    }
+  }, 5000);
+}
+
+// ── History ──
+async function loadGenerations() {
+  const { data, error } = await sb
+    .from('generations')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error || !data) return;
+
+  const grid = document.getElementById('generations-grid');
+  const empty = document.getElementById('empty-history');
+
+  if (data.length === 0) {
+    empty.classList.remove('hidden');
+    return;
+  }
+
+  empty.classList.add('hidden');
+  data.forEach(gen => grid.appendChild(buildCard(gen)));
+}
+
+function prependPendingCard(generationId, agentName, file) {
+  const grid = document.getElementById('generations-grid');
+  document.getElementById('empty-history').classList.add('hidden');
+
+  const card = document.createElement('div');
+  card.className = 'gen-card';
+  card.id = `card-${generationId}`;
+
+  const thumb = URL.createObjectURL(file);
+
+  card.innerHTML = `
+    <div class="gen-card-header">
+      <img class="gen-thumb" src="${thumb}" alt="">
+      <div class="gen-meta">
+        <div class="gen-agent-name">${agentName}</div>
+        <div class="gen-date">${formatDate(new Date())}</div>
+        <span class="gen-badge badge-pending">Generando...</span>
+      </div>
+    </div>
+  `;
+
+  grid.insertBefore(card, grid.firstChild);
+}
+
+function buildCard(gen) {
+  const card = document.createElement('div');
+  card.className = 'gen-card';
+  card.id = `card-${gen.id}`;
+
+  const badgeClass = gen.status === 'done' ? 'badge-done'
+    : gen.status === 'error' ? 'badge-error'
+    : 'badge-pending';
+  const badgeLabel = gen.status === 'done' ? 'Listo'
+    : gen.status === 'error' ? 'Error'
+    : 'Generando...';
+
+  const outputsHtml = buildOutputsHtml(gen.output_urls || [], gen.output_type);
+
+  card.innerHTML = `
+    <div class="gen-card-header">
+      <img class="gen-thumb" src="${gen.input_url}" alt="">
+      <div class="gen-meta">
+        <div class="gen-agent-name">${gen.agent_name}</div>
+        <div class="gen-date">${formatDate(new Date(gen.created_at))}</div>
+        <span class="gen-badge ${badgeClass}">${badgeLabel}</span>
+      </div>
+    </div>
+    ${outputsHtml}
+  `;
+
+  return card;
+}
+
+function buildOutputsHtml(urls, type) {
+  if (!urls || urls.length === 0) return '';
+  const items = urls.slice(0, 4).map((url, i) => {
+    const media = type === 'videos'
+      ? `<video src="${url}" controls></video>`
+      : `<img src="${url}" alt="Output ${i + 1}">`;
+    const filename = type === 'videos' ? `video-${i + 1}.mp4` : `imagen-${i + 1}.png`;
+    return `<div class="gen-output-item">
+      ${media}
+      <a class="btn-download" href="${url}" download="${filename}" target="_blank">Descargar</a>
+    </div>`;
+  }).join('');
+  return `<div class="gen-outputs">${items}</div>`;
+}
+
+function updateCardDone(generationId, outputUrls, outputType) {
+  const card = document.getElementById(`card-${generationId}`);
+  if (!card) return;
+  const badge = card.querySelector('.gen-badge');
+  if (badge) { badge.className = 'gen-badge badge-done'; badge.textContent = 'Listo'; }
+
+  const existing = card.querySelector('.gen-outputs');
+  if (existing) existing.remove();
+  card.insertAdjacentHTML('beforeend', buildOutputsHtml(outputUrls, outputType));
+}
+
+function updateCardError(generationId) {
+  const card = document.getElementById(`card-${generationId}`);
+  if (!card) return;
+  const badge = card.querySelector('.gen-badge');
+  if (badge) { badge.className = 'gen-badge badge-error'; badge.textContent = 'Error'; }
+}
+
+function formatDate(date) {
+  const d = date.getDate();
+  const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const m = months[date.getMonth()];
+  const y = date.getFullYear();
+  const h = String(date.getHours()).padStart(2, '0');
+  const min = String(date.getMinutes()).padStart(2, '0');
+  return `${d} ${m} ${y}, ${h}:${min}`;
+}
+
+// ── Init ──
+checkSession();
+updateAgentUI();
+</script>
+</body>
+</html>
