@@ -360,10 +360,52 @@
 }
 
 .hero-sub {
-  font-size: 1.1rem;
-  color: rgba(255,255,255,0.7);
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  color: #ffffff;
+  font-weight: 700;
+  max-width: 480px;
+  text-shadow: 0 0 18px rgba(255,255,255,0.55), 0 1px 4px rgba(0,0,0,0.4);
+  line-height: 1.35;
+}
+
+.hero-sub-static {
+  display: block;
+}
+
+.hero-sub-animated {
+  display: block;
   font-weight: 400;
-  max-width: 420px;
+  font-size: 0.8em;
+  color: rgba(255,255,255,0.8);
+  text-shadow: none;
+}
+
+.hero-anim-wrap {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.hero-anim-text {
+  display: inline-block;
+}
+
+@keyframes heroSlideIn {
+  from { opacity: 0; transform: translateY(36px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes heroSlideOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-36px); }
+}
+
+.hero-anim-text.anim-in {
+  animation: heroSlideIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.hero-anim-text.anim-out {
+  animation: heroSlideOut 0.35s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 /* ── SECCIONES SPLIT ── */
@@ -487,6 +529,19 @@
   font-size: 0.875rem;
   color: var(--gray);
   line-height: 1.5;
+}
+
+.location-list .coming-soon {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--black);
+  background: rgba(190,16,16,0.08);
+  border: 1px solid rgba(190,16,16,0.2);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+  letter-spacing: 0.04em;
+  margin-top: 0.15rem;
 }
 
 /* ── CTA + FORMULARIO ── */
@@ -1396,7 +1451,12 @@ section[id] {
       <div class="saturn-scene" id="saturnScene">
         <div class="saturn-planet"><img src="img/logo.png" alt="Hawaiian Fruit" class="hero-logo-img"></div>
       </div>
-      <p class="hero-sub" data-typewriter="Dulces divertidos 3D de sabor original, textura suave."></p>
+      <p class="hero-sub">
+        <span class="hero-sub-static">Dulces divertidos 3D</span>
+        <span class="hero-sub-animated">
+          <span class="hero-anim-wrap"><span id="heroCycleText" class="hero-anim-text">Sabores originales</span></span>
+        </span>
+      </p>
     </div>
   </section>
 
@@ -1778,19 +1838,16 @@ section[id] {
     <div class="split-text">
       <p class="label">Dónde estamos</p>
       <h2>Nuestras fábricas</h2>
-      <p>Producimos en tres puntos estratégicos de México para garantizar frescura y distribución rápida a todo el país.</p>
+      <p>Producimos en puntos estratégicos de Latinoamérica para garantizar frescura, máxima calidad, y distribución rápida en todo América.</p>
       <ul class="location-list">
         <li>
-          <strong>Ciudad de México</strong>
-          <span>Av. Industrial 1234, Col. Industrial Vallejo, CDMX, 02300</span>
+          <strong>México</strong>
+          <span>Naucalpan</span>
+          <span>Cuautitlán</span>
         </li>
         <li>
-          <strong>Guadalajara</strong>
-          <span>Blvd. Manufacturero 567, Zona Industrial Norte, Jalisco, 44940</span>
-        </li>
-        <li>
-          <strong>Monterrey</strong>
-          <span>Carr. a Saltillo Km 12, Parque Industrial Santa Catarina, N.L., 66350</span>
+          <strong>Colombia</strong>
+          <span class="coming-soon">Próximamente</span>
         </li>
       </ul>
     </div>
@@ -1991,20 +2048,28 @@ section[id] {
     }, { threshold: 0.12 });
     revealEls.forEach(el => revealObserver.observe(el));
 
-  // Typewriter hero subtitle
+  // Hero animated cycling subtitle
   (function () {
-    const el = document.querySelector('.hero-sub');
+    const phrases = ["Sabores originales", "Textura suave"];
+    const el = document.getElementById('heroCycleText');
     if (!el) return;
-    const text = el.dataset.typewriter || '';
-    let i = 0;
-    function type() {
-      if (i <= text.length) {
-        el.textContent = text.slice(0, i);
-        i++;
-        setTimeout(type, 40);
-      }
+    let idx = 0;
+
+    setTimeout(() => { el.classList.add('anim-in'); }, 600);
+
+    function next() {
+      el.classList.remove('anim-in');
+      el.classList.add('anim-out');
+      setTimeout(() => {
+        idx = (idx + 1) % phrases.length;
+        el.textContent = phrases[idx];
+        el.classList.remove('anim-out');
+        void el.offsetWidth;
+        el.classList.add('anim-in');
+      }, 350);
     }
-    setTimeout(type, 900);
+
+    setInterval(next, 2500);
   })();
 
   // Contadores animados
